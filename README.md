@@ -88,6 +88,7 @@ Matt Macosko wrote the glue that makes local models usable inside Claude Code. T
 <picture><source media="(max-width: 610px), (min-width: 768px) and (max-width: 895px)" srcset="https://raw.githubusercontent.com/nicedreamzapp/claude-code-local/ce65065a5327476e7fc1f6435116bd31c0e0e80d/assets/readme/s02-banner-m.svg"><source media="(max-width: 1149px)" srcset="https://raw.githubusercontent.com/nicedreamzapp/claude-code-local/ce65065a5327476e7fc1f6435116bd31c0e0e80d/assets/readme/s02-banner-mid.svg"><img src="https://raw.githubusercontent.com/nicedreamzapp/claude-code-local/ce65065a5327476e7fc1f6435116bd31c0e0e80d/assets/readme/s02-banner.svg" width="100%" alt="02. Hit your usage limit?. Keep working on your own Mac"></picture>
 <picture><source media="(max-width: 610px), (min-width: 768px) and (max-width: 895px)" srcset="https://raw.githubusercontent.com/nicedreamzapp/claude-code-local/ce65065a5327476e7fc1f6435116bd31c0e0e80d/assets/readme/s02-r1-m.svg"><source media="(max-width: 1149px)" srcset="https://raw.githubusercontent.com/nicedreamzapp/claude-code-local/ce65065a5327476e7fc1f6435116bd31c0e0e80d/assets/readme/s02-r1-mid.svg"><img src="https://raw.githubusercontent.com/nicedreamzapp/claude-code-local/ce65065a5327476e7fc1f6435116bd31c0e0e80d/assets/readme/s02-r1.svg" width="100%" alt="One command. Run the install script and keep working in the same project. Works on 16 GB. It even works on a 16 GB MacBook. keep going. Type exit, then keep going. The same conversation carries on."></picture>
 
+
 ### 🛑 Hit your Claude Code usage limit?
 
 Claude Code just said **"5-hour limit reached"**, **"You've reached your weekly limit"**, or your API
@@ -114,34 +115,50 @@ the [usage limit FAQ](#-usage-limit-faq) and the
 
 Once it's running, [the local-first family](#-the-local-first-family) takes it off the keyboard: your browser, your voice, your phone, all on the same machine.
 
-### 🔋 How `keep going` works
+🔋 How keep going works
 
-After `exit`, typing **`keep going`** gives you a short menu, and **the same conversation carries
-on** with whichever model you pick:
+After exit, typing keep going gives you a short menu, and the same conversation carries
+on with whichever model you pick:
+• ☁️ Free cloud models from OpenRouter (add a free key, see below)
+• 💻 Models on your machine: on a Mac, the lineup below sized to fit your memory; on Linux and
+Windows, the llama.cpp model the installer picked for your hardware; or an existing Ollama server, copy `keepgoing.env.default` to ` ~/.config/claude-code-local/`
 
-- ☁️ **Free cloud models** from OpenRouter (add a free key, see below)
-- 💻 **Models on your machine**: on a Mac, the lineup below sized to fit your memory; on Linux and
-  Windows, the llama.cpp model the installer picked for your hardware
+Command names: keep going vs. keepgoing vs. keep-going
 
-<p align="center">
-  <img src="https://raw.githubusercontent.com/nicedreamzapp/trinidad-head/b4429e7e8773f73446552a9e589f7589b177d9c2/docs/images/keep-going.jpg" width="860" alt="The keep going menu: free cloud and local models to continue a Claude conversation">
-</p>
-
-Every installer sets it up for you: `setup.sh` on a Mac, `install.sh` on Linux (it adds the line to
-`~/.bashrc`), `install.ps1` on Windows (`keep going` works in PowerShell and cmd). To add it by hand,
+• keep going (with a space): works in interactive shells once scripts/keepgoing-shell.sh is sourced in your ~/.zshrc or ~/.bashrc (or install.ps1 on Windows).
+• keepgoing (one word): the standalone executable bin/keepgoing (also called directly by the StopFailure hook). Works anywhere if ~/claude-code-local/bin is on your PATH.
+• keep-going (with a hyphen): the launcher name inside Moonstone (MOONSTONE_LAUNCHER).
+Every installer sets keep going up for you: setup.sh on a Mac, install.sh on Linux (it adds the line to
+~/.bashrc), install.ps1 on Windows (keep going works in PowerShell and cmd). To add it by hand,
 or to turn on the free cloud models:
-
-```bash
+bash
 echo 'source "$HOME/claude-code-local/scripts/keepgoing-shell.sh"' >> ~/.zshrc   # ~/.bashrc on Linux
 mkdir -p ~/.config/claude-code-local
 echo 'OPENROUTER_API_KEY=your-free-key' >> ~/.config/claude-code-local/keepgoing.env   # optional
-```
+Wees voorzichtig met code.
 
-On Windows the same key goes in `%USERPROFILE%\.config\claude-code-local\keepgoing.env`, and the
-hook by hand is `powershell -ExecutionPolicy Bypass -File scripts\keepgoing-windows.ps1`.
+Using an existing Ollama server (optional)
 
+Already running Ollama locally? Because Ollama speaks Anthropic's Messages API (http://localhost:11434), you can route keepgoing and the automatic handoff straight to it without starting the MLX or llama.cpp proxy:
+bash
+cat << 'EOF' >> ~/.config/claude-code-local/keepgoing.env
+MOONSTONE=0
+ANTHROPIC_BASE_URL="http://localhost:11434"
+ANTHROPIC_AUTH_TOKEN="ollama"
+ANTHROPIC_API_KEY=""
+EOF
+Wees voorzichtig met code.
+(Make sure Ollama is running with a tool-capable model pulled, such as qwen4:35b-a3b.)
+On Windows the same settings go in %USERPROFILE%\.config\claude-code-local\keepgoing.env, and the
+hook by hand is powershell -ExecutionPolicy Bypass -File scripts\keepgoing-windows.ps1.
 Want a reminder at the bottom of every Claude window? Point your status line at
-`scripts/statusline-keepgoing.sh`. It says *"💡 Out of Claude credits? Type exit, then keep going to
+scripts/statusline-keepgoing.sh. It says "💡 Out of Claude credits? Type exit, then keep going to
+carry on with a free or local model."
+On a Mac it can also happen automatically. Add one StopFailure hook (scripts/limit-handoff.py) to ~/.claude/settings.json and, the moment you hit your usage
+limit, a new window opens in the same folder and carries on without a menu, free cloud model first,
+then one on your Mac (with a 30-minute per-folder cooldown so multiple open chats don't flood your screen). Make sure ~/.claude/settings.json has valid JSON and no unknown keys, or Claude Code will skip the hook. Setup and limits are in Automatic keep going.
+💡 Free cloud models can get busy later in the day. The models on your Mac are always there.
+Watch it work: hit the limit, type exit, keep going to
 carry on with a free or local model."*
 
 On a Mac it can also happen automatically. Add one hook to Claude Code and, the moment you hit your usage

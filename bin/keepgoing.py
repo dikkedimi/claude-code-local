@@ -56,6 +56,14 @@ LOCAL = [
 LOCAL_KEY = "sk-local"
 
 
+
+def ollama_models():
+    try:
+        with urllib.request.urlopen((os.environ.get("OLLAMA_HOST") or "http://127.0.0.1:11434").rstrip("/") + "/api/tags", timeout=1) as r:
+            return [m["name"] for m in (json.load(r).get("models") or []) if m.get("name")]
+    except Exception:
+        return []
+
 def local_model_alias(model):
     """The model name Claude Code gets on a local run, and so shows in its header: "local:" plus
     the model's own name ("mlx-community/Qwen3.5-4B-bf16" -> "local:Qwen3.5-4B-bf16", the llama.cpp
@@ -77,7 +85,7 @@ def local_context_window(port=None):
     header and guesses. The MLX server reports its ceiling (MLX_MAX_CONTEXT) as max_context on
     /health; the llama.cpp install has its -c size in config.json; otherwise 200000."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port or PORT}/health", timeout=2) as r:
+        with urllib.request.urlopen(f"http://10.0.0.1:{port or PORT}/health", timeout=2) as r:
             ctx = int(json.load(r).get("max_context") or 0)
         if ctx > 0:
             return ctx
@@ -270,7 +278,7 @@ def mac_ram_gb():
 
 def running_local_model():
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{PORT}/health", timeout=2) as r:
+        with urllib.request.urlopen(f"http://10.0.0.1:{PORT}/health", timeout=2) as r:
             return json.load(r).get("model")
     except Exception:
         return None
@@ -289,6 +297,9 @@ def auto_pick(cloud, live, ram, lineup=None):
     lineup = LOCAL if lineup is None else lineup
     if cloud:
         return ("cloud", cloud[0], 0)
+    if ollama_models():
+        om = ollama_models()
+        return ("ollama", next((m for m in om if "qwen4" in m), om[0]), 1)
     if live:
         return ("local", live, 1)  # already loaded: instant, and nothing else gets swapped out
     fits = [m for m, _, need in lineup if ram and ram >= need]
@@ -327,6 +338,9 @@ def main(argv=None):
     say(f"{C['b']}  Pick a model to keep going with:{C['off']}\n")
 
     options = []
+    for m in ollama_models():
+        options.append(("ollama", m, 1))
+        say(f"{C['grn']}  {len(options):2}{C['off']}  {m}  {C['grn']}Ollama{C['off']}")
 
     key = os.environ.get("OPENROUTER_API_KEY", "")
     say(f"{C['dim']}  FREE CLOUD{C['off']}")

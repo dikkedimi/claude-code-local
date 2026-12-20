@@ -42,6 +42,20 @@ if [ "$KIND" = "cloud" ]; then
   exec "$CLAUDE_BIN" --model "$MODEL" --resume "$SID"
 fi
 
+if [ "$KIND" = "ollama" ]; then
+  export ANTHROPIC_BASE_URL="${OLLAMA_HOST:-http://127.0.0.1:11434}"
+  export ANTHROPIC_AUTH_TOKEN="ollama"
+  export ANTHROPIC_API_KEY=""
+  export ANTHROPIC_MODEL="$MODEL"
+  export ANTHROPIC_DEFAULT_HAIKU_MODEL="$MODEL" ANTHROPIC_DEFAULT_SONNET_MODEL="$MODEL" \
+         ANTHROPIC_DEFAULT_OPUS_MODEL="$MODEL"
+  export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1 \
+         CLAUDE_CODE_DISABLE_OFFICIAL_MARKETPLACE_AUTOINSTALL=1 CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1
+  export API_TIMEOUT_MS=600000
+  echo ""; echo "  Continuing on $MODEL (Ollama @ ${OLLAMA_HOST:-http://127.0.0.1:11434}) …"; echo ""
+  exec "$CLAUDE_BIN" --model "$MODEL" --resume "$SID"
+fi
+
 # Local: this repo's MLX server, which speaks the Anthropic API natively.
 if [ -n "$KEEPGOING_AFTER_LOCAL" ]; then
   trap 'echo ""; echo "  running your after-local command…"; eval "$KEEPGOING_AFTER_LOCAL"' EXIT
